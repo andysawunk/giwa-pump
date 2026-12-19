@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="GIWA PUMP — Ammora SDK token launchpad on GIWA Sepolia testnet" />
+    <title>GIWA PUMP · Ammora Launchpad</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">GIWA Sepolia · Chain ID 91342 · Ammora SDK 0.4.3</p>
+          <h1>GIWA PUMP</h1>
+          <p class="lede">Register an operator launch policy, create tokens, quote bonding-curve buys and sells, and follow graduation — every transaction stays in preview until you explicitly confirm it.</p>
+        </div>
+        <div class="wallet-card">
+          <button id="connectWallet" class="primary" type="button">Connect wallet</button>
+          <div id="walletStatus" class="muted">No wallet connected. Read-only deployment checks still work.</div>
+          <div id="balances" class="balances"></div>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="deploymentHeading">
+        <div class="section-head">
+          <h2 id="deploymentHeading">Pinned deployment</h2>
+          <button id="verifyDeployment" type="button">Re-verify live deployment</button>
+        </div>
+        <div id="deploymentStatus" class="status">Verifying the SDK deployment catalog against GIWA Sepolia…</div>
+        <dl id="deploymentDetails" class="details"></dl>
+      </section>
+
+      <section class="card" aria-labelledby="operatorHeading">
+        <div class="section-head">
+          <h2 id="operatorHeading">1 · Operator launch policy</h2>
+          <span class="pill">Preview first</span>
+        </div>
+        <p>Preferred operator fee: <strong>1.50% of trade notional</strong>. Ammora splits the total curve fee as 20% protocol / 80% non-protocol, then splits the non-protocol share between Creator and Partner (operator). The preferred preset is therefore <strong>2.50% total fee</strong> with <strong>25% of non-protocol to Creator</strong>: operator 1.50%, Creator 0.50%, protocol 0.50%. Only presets validated by <code>assertAmmoraV4Config</code> are selectable; registration is simulated with <code>planCreateAmmoraV4Config</code> before any signature request.</p>
+        <div id="feePresets" class="preset-grid" role="radiogroup" aria-label="Supported fee presets"></div>
+        <div class="grid two">
+          <div>
+            <h3>Register a new GIWA PUMP Config</h3>
+            <p class="muted">Template economics: 2,000,000 tokens (9 decimals), WETH quote, graduation at 0.0005 WETH quote reserve, concentrated post-graduation pool, LP split 62.5% operator permanently locked / 37.5% Creator permanently locked. The connected wallet becomes Config owner, Partner fee recipient, Partner LP recipient, and leftover receiver.</p>
+            <button id="previewConfig" class="primary" type="button">Preview Config registration</button>
+            <div id="configPreview" class="preview"></div>
+          </div>
+          <div>
+            <h3>Or load an existing Config</h3>
+            <label>Config ID <input id="configIdInput" inputmode="numeric" placeholder="e.g. 67" /></label>
+            <button id="loadConfig" type="button">Load &amp; verify Config</button>
+            <div id="configStatus" class="status">No active Config loaded yet.</div>
+            <dl id="configDetails" class="details"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="createHeading">
+        <div class="section-head">
+          <h2 id="createHeading">2 · Create a token</h2>
+          <span class="pill">Creator signs</span>
+        </div>
+        <div class="grid three">
+          <label>Token name <input id="tokenName" value="GIWA PUMP Test" maxlength="64" /></label>
+          <label>Symbol <input id="tokenSymbol" value="GPUMP" maxlength="16" /></label>
+          <label>Metadata URI <input id="metadataUri" value="data:application/json,%7B%22name%22%3A%22GIWA%20PUMP%20Test%22%2C%22symbol%22%3A%22GPUMP%22%7D" /></label>
+        </div>
+        <button id="previewLaunch" class="primary" type="button">Preview token creation</button>
+        <div id="launchPreview" class="preview"></div>
+      </section>
+
+      <section class="card" aria-labelledby="marketHeading">
+        <div class="section-head">
+          <h2 id="marketHeading">3 · Bonding-curve market &amp; graduation</h2>
+          <span class="pill">Quote before signing</span>
+        </div>
+        <div class="grid two">
+          <label>Curve address <input id="curveInput" placeholder="0x…" spellcheck="false" /></label>
+          <div class="button-row align-end">
+            <button id="loadMarket" class="primary" type="button">Load market</button>
+            <button id="loadSampleActive" type="button">Sample active curve</button>
+            <button id="loadSampleGraduated" type="button">Sample graduated curve</button>
+          </div>
+        </div>
+        <div id="marketStatus" class="status">Load a curve to see reserves, fees, and graduation progress.</div>
+        <div id="graduationView"></div>
+        <dl id="marketDetails" class="details"></dl>
+
+        <div class="trade-box">
+          <h3>Buy / sell on the curve</h3>
+          <div class="grid four">
+            <label>Side
+              <select id="tradeSide">
+                <option value="buy">Buy with WETH</option>
+                <option value="sell">Sell token for WETH</option>
+              </select>
+            </label>
+            <label>Amount <input id="tradeAmount" value="0.0001" inputmode="decimal" /></label>
+            <label>Slippage (bps) <input id="slippageBps" value="100" inputmode="numeric" /></label>
+            <div class="align-end"><button id="quoteTrade" class="primary" type="button">Quote &amp; preview plan</button></div>
+          </div>
+          <p class="muted">Buys spend WETH (not native ETH). If your WETH balance is short, the preview shows a separate exact wrap plan. Sells can revert on a curve with no quote reserve yet; the UI surfaces that instead of inventing a quote. Terminal-dust fills are blocked.</p>
+          <div id="tradePreview" class="preview"></div>
+        </div>
+
+        <div class="trade-box">
+          <h3>Graduation migration</h3>
+          <p class="muted">When the curve reaches ReadyToMigrate, migration is a separate transaction. Preview it here; signing still requires your explicit confirmation.</p>
+          <button id="previewMigrate" type="button">Preview migration</button>
+          <div id="migratePreview" class="preview"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="activityHeading">
+        <h2 id="activityHeading">Activity</h2>
+        <ol id="activityLog" class="activity"></ol>
+      </section>
+
+      <footer class="muted">
+        Testnet only. This app never asks for a private key or seed phrase, never auto-sends, and uses exact ERC-20 approvals only. Verify every preview in your wallet before signing.
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
